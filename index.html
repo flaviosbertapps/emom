@@ -827,6 +827,30 @@ $('#again').addEventListener('click',()=>{S=null;$('#done').hidden=true;$('#setu
 $('#seeHist').addEventListener('click',()=>{S=null;refresh(false);showHistory(true)});
 
 refresh();fillGh();
+// sessões das primeiras versões (chave emom.hist, data em texto): converte uma vez para o registro atual
+(function(){
+  try{
+    if(localStorage.getItem('emom.histMigrated'))return;
+    const old=JSON.parse(localStorage.getItem('emom.hist'))||[];
+    const MES={jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
+    const LONG={'Agach.':'Agachamento','Mergulho':'Mergulho no banco'};
+    const log=loadLog(),have=new Set(log.map(skey)),now=new Date();
+    for(const o of old){
+      const m=String(o.date||'').match(/(\d{1,2})\s+de\s+([a-zç]{3})\.?\s+(\d{1,2}:\d{2})/i);if(!m)continue;
+      const mo=MES[m[2].toLowerCase()];if(!mo)continue;
+      let y=now.getFullYear();if(mo>now.getMonth()+1)y--;
+      const d=`${y}-${pad(mo)}-${pad(+m[1])}`,h=m[3].padStart(5,'0');
+      if(have.has(d+' '+h))continue;
+      const mm=String(o.min).split('/'),done=+mm[0]||0,min=+(mm[1]||mm[0])||done;
+      const ex={};
+      if(o.detail)for(const part of String(o.detail).split('·')){const x=part.trim().match(/^(\d+)\s+(.+)$/);if(x)ex[LONG[x[2]]||x[2]]=(ex[LONG[x[2]]||x[2]]||0)+ +x[1]}
+      if(!Object.keys(ex).length&&+o.reps)ex['Sem detalhe']=+o.reps;
+      if(!Object.keys(ex).length)continue;
+      log.push({d,h,min,done,full:!!o.full,ex});have.add(d+' '+h);
+    }
+    saveLog(log);localStorage.setItem('emom.histMigrated','1');
+  }catch(e){}
+})();
 let DB=null,DL=null;
 const docId=k=>k.replace(' ','_').replace(/'/g,'+');
 function dbErr(e){const t=e&&e.code==='quota_exceeded'?'o banco do artefato está cheio':'não consegui salvar ('+(e&&e.code||'erro')+')';syncMsg('Atenção: '+t+'. O treino ficou salvo neste aparelho.',true)}
