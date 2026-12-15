@@ -259,6 +259,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <div class="evo" id="evo"></div>
   <h2>Sessões</h2>
   <div class="slist" id="slist"></div>
+  <p class="hint" id="dbMsg" hidden></p>
+  <div id="ghBox">
   <h2>Salvar no GitHub</h2>
   <p class="hint" style="margin:0 0 8px">Com um token, cada sessão é gravada em <code id="ghWhere">dados/historico.csv</code> no repositório, e o histórico é lido de lá ao abrir o app, em qualquer aparelho. Sem token, fica só neste navegador.</p>
   <form id="ghForm" style="display:grid;gap:8px">
@@ -276,6 +278,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     </ol>
     O token fica guardado só neste navegador. Como o repositório é público, o CSV também é.
   </details>
+  </div>
   <h2>Arquivo CSV</h2>
   <p class="hint" style="margin:0 0 8px">Cópia manual, para backup ou para importar treinos antigos.</p>
   <div class="csv">
@@ -557,7 +560,8 @@ $('#slist').addEventListener('click',ev=>{
   if(rmArmed!==b.dataset.rm){rmArmed=b.dataset.rm;b.textContent='confirmar?';return}
   saveLog(loadLog().filter(s=>s.d+' '+s.h!==b.dataset.rm));
   const del=loadDel();del.push(b.dataset.rm);try{localStorage.setItem('emom.del',JSON.stringify(del))}catch(e){}
-  rmArmed=null;renderHistory();sync();
+  rmArmed=null;renderHistory();
+  if(DB)DB.collection('sessoes').doc(docId(b.dataset.rm)).delete().catch(e=>dbErr(e));else sync();
 });
 
 /* CSV: uma linha por exercício de cada sessão */
@@ -575,7 +579,8 @@ function parseCSV(txt){
   return rows.filter(r=>r.length>=7&&/^\d{4}-\d{2}-\d{2}$/.test(r[0]));
 }
 function msg(t){$('#csvMsg').textContent=t}
-$('#csvDown').addEventListener('click',()=>{
+$('#csvDown').addEventListener('click',async()=>{
+  if(DL){try{await DL.save({filename:`emom-${dkey(new Date())}.csv`,data:toCSV()});msg('CSV salvo.')}catch(e){msg('Download cancelado.')}return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toCSV()],{type:'text/csv'}));a.download=`emom-${dkey(new Date())}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);msg('CSV baixado.')}
   catch(e){msg('O navegador bloqueou o download. Use “Copiar CSV”.')}
 });
@@ -584,7 +589,8 @@ $('#csvFile').addEventListener('change',async ev=>{
   const file=ev.target.files[0];if(!file)return;
   try{
     const log=loadLog(),have=new Set(log.map(skey)),add=fromCSV(await file.text()).filter(s=>!have.has(skey(s)));
-    saveLog(log.concat(add));renderHistory();sync();
+    saveLog(log.concat(add));renderHistory();
+    if(DB)dbPut(add);else sync();
     msg(add.length?`${add.length} ${add.length===1?'sessão importada':'sessões importadas'}.`:'Nada novo: todas as sessões do arquivo já estavam aqui.');
   }catch(e){msg('Não consegui ler esse arquivo.')}
   ev.target.value='';
@@ -811,7 +817,8 @@ function finish(full){
     let h=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
     while(log.some(s=>s.d===dkey(d)&&s.h===h))h+="'"; // duas sessões no mesmo minuto
     log.push({d:dkey(d),h,min:N,done:started,full,ex});saveLog(log);
-    if(ghCfg().token)sync();else syncMsg('Salvo só neste navegador. Configure o GitHub no histórico para gravar no CSV.');
+    if(DB)dbPut([log[log.length-1]]);
+    else if(ghCfg().token)sync();else syncMsg('Salvo só neste navegador. Configure o GitHub no histórico para gravar no CSV.');
   }
   $('#run').hidden=true;$('#pausedVeil').hidden=true;$('#done').hidden=false;window.scrollTo(0,0);
 }
@@ -819,7 +826,33 @@ $('#go').addEventListener('click',()=>{if(plan.length)start()});
 $('#again').addEventListener('click',()=>{S=null;$('#done').hidden=true;$('#setup').hidden=false;refresh(false);window.scrollTo(0,0)});
 $('#seeHist').addEventListener('click',()=>{S=null;refresh(false);showHistory(true)});
 
-refresh();fillGh();sync();
+refresh();fillGh();
+let DB=null,DL=null;
+const docId=k=>k.replace(' ','_').replace(/'/g,'+');
+function dbErr(e){const t=e&&e.code==='quota_exceeded'?'o banco do artefato está cheio':'não consegui salvar ('+(e&&e.code||'erro')+')';syncMsg('Atenção: '+t+'. O treino ficou salvo neste aparelho.',true)}
+async function dbPut(list){
+  try{for(const s of list)await DB.collection('sessoes').doc(docId(skey(s))).set({d:s.d,h:s.h,min:s.min,done:s.done,full:!!s.full,ex:{...s.ex}});
+    syncMsg('Salvo na sua conta do Claude.')}catch(e){dbErr(e)}
+}
+function startDb(){
+  $('#ghBox').hidden=true;const m=$('#dbMsg');m.hidden=false;m.textContent='Carregando histórico da sua conta…';
+  let migrated=false;const tm=setTimeout(()=>{m.textContent='Não consegui alcançar o histórico salvo. Mostrando o que está neste aparelho.'},10000);
+  DB.collection('sessoes').onSnapshot(snap=>{
+    const remote=snap.docs.map(d=>d.data()).filter(x=>x&&x.d&&x.h&&x.ex).map(x=>({d:x.d,h:x.h,min:x.min,done:x.done,full:x.full,ex:{...x.ex}}));
+    if(snap.metadata.fromCache)return;
+    clearTimeout(tm);
+    if(!migrated){migrated=true;const have=new Set(remote.map(skey)),del=new Set(loadDel()),up=loadLog().filter(s=>!have.has(skey(s))&&!del.has(skey(s)));if(up.length){dbPut(up);remote.push(...up)}}
+    saveLog(remote);
+    m.textContent=`Histórico salvo na sua conta do Claude (${remote.length} ${remote.length===1?'sessão':'sessões'}). Vale em qualquer aparelho onde você abrir este artefato.`;
+    if(!$('#histView').hidden)renderHistory();
+  },e=>{clearTimeout(tm);m.textContent='O histórico da conta não está disponível agora; usando o deste aparelho.'});
+}
+(async()=>{
+  const c=window.claude;if(!c||typeof c.use!=='function'){sync();return}
+  c.use('downloads').then(d=>{DL=d}).catch(()=>{});
+  try{DB=await c.use('db')}catch(e){DB=null}
+  if(DB)startDb();else sync();
+})();
 if(location.hash==='#historico')showHistory(true);
 window.addEventListener('hashchange',()=>{if(!S||S.over)showHistory(location.hash==='#historico')});
 }
