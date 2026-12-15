@@ -179,6 +179,8 @@ h2{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px}
 .slist span{color:var(--mut);font-size:14px}
 .slist button{background:transparent;color:var(--mut);font-size:13px;padding:0 10px}
 .csv{display:flex;flex-wrap:wrap;gap:8px}
+.field{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;width:100%}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
 #csvMsg{min-height:1.5em}
 @media(prefers-reduced-motion:reduce){#run{transition:none}}
 </style>
@@ -257,8 +259,25 @@ h2{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px}
   <div class="evo" id="evo"></div>
   <h2>Sessões</h2>
   <div class="slist" id="slist"></div>
+  <h2>Salvar no GitHub</h2>
+  <p class="hint" style="margin:0 0 8px">Com um token, cada sessão é gravada em <code id="ghWhere">dados/historico.csv</code> no repositório, e o histórico é lido de lá ao abrir o app, em qualquer aparelho. Sem token, fica só neste navegador.</p>
+  <form id="ghForm" style="display:grid;gap:8px">
+    <input class="field" id="ghToken" type="password" autocomplete="off" placeholder="Token do GitHub (github_pat_…)">
+    <input class="field" id="ghRepo" autocomplete="off" placeholder="dono/repositório">
+    <div class="csv"><button class="ghost" type="submit">Salvar e sincronizar</button><button class="ghost" type="button" id="ghForget">Esquecer token</button></div>
+  </form>
+  <p class="hint" id="syncMsg"></p>
+  <details class="hint"><summary>Como criar o token</summary>
+    <ol style="padding-left:1.2em;margin:6px 0">
+      <li>No GitHub: Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+      <li>Repository access: <b>Only select repositories</b> → o repositório do app.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Nada mais.</li>
+      <li>Escolha a validade (até 1 ano), gere, copie e cole acima.</li>
+    </ol>
+    O token fica guardado só neste navegador. Como o repositório é público, o CSV também é.
+  </details>
   <h2>Arquivo CSV</h2>
-  <p class="hint" style="margin:0 0 8px">Os treinos ficam salvos só neste navegador. Baixe o CSV de vez em quando para ter uma cópia, ou para levar a outro aparelho e importar lá.</p>
+  <p class="hint" style="margin:0 0 8px">Cópia manual, para backup ou para importar treinos antigos.</p>
   <div class="csv">
     <button class="ghost" id="csvDown" type="button">Baixar CSV</button>
     <button class="ghost" id="csvCopy" type="button">Copiar CSV</button>
@@ -314,6 +333,7 @@ h2{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px}
   <div id="minutes"></div>
   <p class="hint">Número no quadrado: segundos que você levou para fazer tudo daquele minuto. “–” quando não terminou de marcar.</p>
   <button id="again" type="button" style="width:100%;margin-top:22px;min-height:64px;font:800 26px 'Barlow Condensed',sans-serif;background:var(--work);color:var(--workInk)">Nova sessão</button>
+  <p class="hint" id="doneSync" style="text-align:center"></p>
   <button id="seeHist" class="ghost" type="button" style="width:100%;margin-top:8px">Ver histórico e evolução</button>
 </main>
 
@@ -535,13 +555,15 @@ let rmArmed=null;
 $('#slist').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-rm]');if(!b)return;
   if(rmArmed!==b.dataset.rm){rmArmed=b.dataset.rm;b.textContent='confirmar?';return}
-  saveLog(loadLog().filter(s=>s.d+' '+s.h!==b.dataset.rm));rmArmed=null;renderHistory();
+  saveLog(loadLog().filter(s=>s.d+' '+s.h!==b.dataset.rm));
+  const del=loadDel();del.push(b.dataset.rm);try{localStorage.setItem('emom.del',JSON.stringify(del))}catch(e){}
+  rmArmed=null;renderHistory();sync();
 });
 
 /* CSV: uma linha por exercício de cada sessão */
 const CSVH='data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes';
 const q=s=>/[",\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':String(s);
-function toCSV(){return [CSVH,...loadLog().flatMap(s=>Object.entries(s.ex).map(([n,r])=>[s.d,s.h,s.min,s.done,s.full?'sim':'nao',q(n),r].join(',')))].join('\n')+'\n'}
+function toCSV(log=loadLog()){return [CSVH,...log.flatMap(s=>Object.entries(s.ex).map(([n,r])=>[s.d,s.h,s.min,s.done,s.full?'sim':'nao',q(n),r].join(',')))].join('\n')+'\n'}
 function parseCSV(txt){
   const rows=[];let row=[],f='',inq=false;
   for(let i=0;i<txt.length;i++){const c=txt[i];
@@ -561,15 +583,66 @@ $('#csvCopy').addEventListener('click',async()=>{try{await navigator.clipboard.w
 $('#csvFile').addEventListener('change',async ev=>{
   const file=ev.target.files[0];if(!file)return;
   try{
-    const rows=parseCSV(await file.text()),log=loadLog(),have=new Set(log.map(s=>s.d+' '+s.h)),add=new Map();
-    for(const r of rows){const k=r[0]+' '+r[1];if(have.has(k))continue;
-      const s=add.get(k)||{d:r[0],h:r[1],min:+r[2]||0,done:+r[3]||0,full:r[4]==='sim',ex:{}};
-      s.ex[r[5]]=(s.ex[r[5]]||0)+(+r[6]||0);add.set(k,s)}
-    saveLog(log.concat([...add.values()]));renderHistory();
-    msg(add.size?`${add.size} ${add.size===1?'sessão importada':'sessões importadas'}.`:'Nada novo: todas as sessões do arquivo já estavam aqui.');
+    const log=loadLog(),have=new Set(log.map(skey)),add=fromCSV(await file.text()).filter(s=>!have.has(skey(s)));
+    saveLog(log.concat(add));renderHistory();sync();
+    msg(add.length?`${add.length} ${add.length===1?'sessão importada':'sessões importadas'}.`:'Nada novo: todas as sessões do arquivo já estavam aqui.');
   }catch(e){msg('Não consegui ler esse arquivo.')}
   ev.target.value='';
 });
+const skey=s=>s.d+' '+s.h;
+function fromCSV(txt){
+  const m=new Map();
+  for(const r of parseCSV(txt)){const k=r[0]+' '+r[1];
+    const s=m.get(k)||{d:r[0],h:r[1],min:+r[2]||0,done:+r[3]||0,full:r[4]==='sim',ex:{}};
+    s.ex[r[5]]=(s.ex[r[5]]||0)+(+r[6]||0);m.set(k,s)}
+  return [...m.values()].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+}
+function loadDel(){try{const d=JSON.parse(localStorage.getItem('emom.del'));return Array.isArray(d)?d:[]}catch(e){return[]}}
+
+/* sincronização com o GitHub: o CSV do repositório é a cópia principal */
+function ghCfg(){try{return JSON.parse(localStorage.getItem('emom.gh'))||{}}catch(e){return{}}}
+const DEFREPO=(()=>{const m=location.hostname.match(/^([\w-]+)\.github\.io$/i),p=location.pathname.split('/').filter(Boolean)[0];return m&&p?`${m[1]}/${p}`:'flaviosbertapps/emom'})();
+const GHPATH='dados/historico.csv';
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const enc=s=>{let o='';for(const x of new TextEncoder().encode(s))o+=String.fromCharCode(x);return btoa(o)};
+function syncMsg(t,bad){for(const id of ['#syncMsg','#doneSync']){const el=$(id);el.textContent=t;el.style.color=bad?'#e23d5b':''}}
+let syncing=null;
+function sync(){if(!ghCfg().token)return Promise.resolve();if(!syncing)syncing=doSync(0).finally(()=>{syncing=null});return syncing}
+async function doSync(attempt){
+  const g=ghCfg(),repo=g.repo||DEFREPO;
+  const url=`https://api.github.com/repos/${repo}/contents/${GHPATH}`;
+  const H={Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json'};
+  syncMsg('Sincronizando com o GitHub…');
+  try{
+    const r=await fetch(url,{headers:H,cache:'no-store'});
+    let sha,remote=[];
+    if(r.ok){const j=await r.json();sha=j.sha;remote=fromCSV(dec(j.content))}
+    else if(r.status===401)throw new Error('token inválido ou vencido');
+    else if(r.status===403)throw new Error('o token não tem permissão Contents: Read and write neste repositório');
+    else if(r.status!==404)throw new Error('o GitHub respondeu '+r.status);
+    const del=new Set(loadDel()),all=new Map();
+    for(const s of [...remote,...loadLog()])if(!del.has(skey(s)))all.set(skey(s),s);
+    const merged=[...all.values()];saveLog(merged);
+    const csv=toCSV(loadLog());
+    if(!sha||csv!==toCSV(remote)){
+      const p=await fetch(url,{method:'PUT',headers:H,body:JSON.stringify({message:`Histórico EMOM: ${merged.length} sessões`,content:enc(csv),...(sha?{sha}:{})})});
+      if(p.status===409||p.status===422){if(attempt<2)return doSync(attempt+1);throw new Error('conflito ao gravar, tente de novo')}
+      if(!p.ok)throw new Error(p.status===404?'repositório não encontrado ou sem acesso':'o GitHub recusou a gravação ('+p.status+')');
+    }
+    const d=new Date();syncMsg(`Salvo no GitHub às ${pad(d.getHours())}:${pad(d.getMinutes())} · ${merged.length} sessões.`);
+    if(!$('#histView').hidden)renderHistory();
+  }catch(e){
+    syncMsg(`Não sincronizou: ${e.message==='Failed to fetch'?'sem conexão (o treino ficou salvo neste aparelho e vai na próxima vez)':e.message}.`,true);
+  }
+}
+function fillGh(){const g=ghCfg();$('#ghToken').value=g.token||'';$('#ghRepo').value=g.repo||DEFREPO;$('#ghWhere').textContent=`${g.repo||DEFREPO}/${GHPATH}`}
+$('#ghForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const token=$('#ghToken').value.trim(),repo=$('#ghRepo').value.trim()||DEFREPO;
+  try{localStorage.setItem('emom.gh',JSON.stringify({token,repo}))}catch(e){}
+  fillGh();if(token)sync();else syncMsg('Sem token: o histórico fica só neste navegador.');
+});
+$('#ghForget').addEventListener('click',()=>{try{localStorage.removeItem('emom.gh')}catch(e){}fillGh();syncMsg('Token apagado deste navegador.')});
 
 /* áudio */
 let ac=null;
@@ -738,6 +811,7 @@ function finish(full){
     let h=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
     while(log.some(s=>s.d===dkey(d)&&s.h===h))h+="'"; // duas sessões no mesmo minuto
     log.push({d:dkey(d),h,min:N,done:started,full,ex});saveLog(log);
+    if(ghCfg().token)sync();else syncMsg('Salvo só neste navegador. Configure o GitHub no histórico para gravar no CSV.');
   }
   $('#run').hidden=true;$('#pausedVeil').hidden=true;$('#done').hidden=false;window.scrollTo(0,0);
 }
@@ -745,7 +819,7 @@ $('#go').addEventListener('click',()=>{if(plan.length)start()});
 $('#again').addEventListener('click',()=>{S=null;$('#done').hidden=true;$('#setup').hidden=false;refresh(false);window.scrollTo(0,0)});
 $('#seeHist').addEventListener('click',()=>{S=null;refresh(false);showHistory(true)});
 
-refresh();
+refresh();fillGh();sync();
 if(location.hash==='#historico')showHistory(true);
 window.addEventListener('hashchange',()=>{if(!S||S.over)showHistory(location.hash==='#historico')});
 }

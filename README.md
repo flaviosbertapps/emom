@@ -14,4 +14,4 @@ Uso: abra `index.html` no navegador do celular. Atalhos no computador: espaço =
 
 ## Histórico
 
-Tela de histórico (`#historico`): calendário com intensidade por dia, repetições por semana e evolução por exercício. Os dados ficam no `localStorage` do navegador; exporte/importe em CSV (`data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes`) para backup ou para levar a outro aparelho.
+Tela de histórico (`#historico`): calendário com intensidade por dia, repetições por semana e evolução por exercício. Com um token fine-grained (só este repositório, Contents: Read and write), cada sessão é gravada em `dados/historico.csv` pela API do GitHub e lida de volta ao abrir o app. Sem token, os dados ficam no `localStorage`; dá para exportar/importar em CSV (`data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes`) para backup ou para levar a outro aparelho.
