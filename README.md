@@ -7,6 +7,11 @@ Cronômetro de treino EMOM (*Every Minute on the Minute*) em uma única página 
 - Minuto combinado (vários exercícios no mesmo minuto, com repetições ajustáveis por minuto ou "deste minuto em diante") ou um exercício por minuto, em rodízio ou sorteio equilibrado.
 - Contagem regressiva grande; toque na tela ao terminar as repetições e o app mostra o descanso até o próximo minuto.
 - Bipes nos 3 últimos segundos e na virada do minuto, vibração, tela sempre acesa.
+- No descanso, ajuste das repetições do próximo minuto (ou dele até o fim).
 - Resumo no fim (reps por exercício, tempo médio de execução, descanso médio) e histórico local.
 
 Uso: abra `index.html` no navegador do celular. Atalhos no computador: espaço = feito, `p`/Esc = pausa.
+
+## Histórico
+
+Tela de histórico (`#historico`): calendário com intensidade por dia, repetições por semana e evolução por exercício. Os dados ficam no `localStorage` do navegador; exporte/importe em CSV (`data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes`) para backup ou para levar a outro aparelho.
