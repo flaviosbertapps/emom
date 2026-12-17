@@ -396,6 +396,16 @@ if(!Array.isArray(cfg.workouts)){
   });
   cfg.workouts.push(livre);cfg.cur=cfg.workouts[0].id;applyW(cfg.workouts[0]);
 }
+// programa v2 (17/12): troca A/B/C por A/B baseados em docs/treinos.md
+if(cfg.prog!==2){
+  const PROG=[
+    ['Treino A',[['Barra fixa',2],['Pike pushup',4],['Agachamento búlgaro (cada perna)',4]]],
+    ['Treino B',[['Remada com elástico',8],['Flexão',5],['RDL unilateral (cada perna)',4],['Elevação de joelhos na barra',5]]]];
+  cfg.workouts=cfg.workouts.filter(w=>!/^Treino [ABC]$/.test(w.name));
+  const nw=PROG.map(([name,list],i)=>{const ex={};list.forEach(([n,r])=>{const e=exByName(n);ex[e.id]={on:true,reps:r}});
+    return {id:'p'+i+Date.now(),name,rot:true,min:6,fmt:'combo',order:'rot',ov:{},ex}});
+  cfg.workouts=nw.concat(cfg.workouts);cfg.prog=2;cfg.cur=nw[0].id;applyW(nw[0]);
+}
 if(!curW()){cfg.cur=cfg.workouts[0].id;applyW(cfg.workouts[0])}
 const save=()=>{const w=curW();if(w)Object.assign(w,snapshot());try{localStorage.setItem('emom.cfg',JSON.stringify(cfg))}catch(e){}};
 function nextW(){
