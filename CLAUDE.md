@@ -30,12 +30,13 @@ O mesmo `index.html` serve aos dois: ao abrir, ele pede `claude.use('db')`; se e
 
 Um único `index.html`, sem build nem dependências (só Google Fonts: Barlow e Barlow Condensed).
 
-- **Configuração** (`localStorage` `emom.cfg`): duração, formato (`combo` = todos os exercícios no mesmo minuto; `single` = um por minuto em rodízio ou sorteio equilibrado), exercícios com repetições padrão e ajustes por minuto (`ov`, chave `minuto:id`).
+- **Treinos salvos** (`cfg.workouts`, atual em `cfg.cur`): cada um guarda duração, formato, ordem, ajustes e `{id:{on,reps}}` por exercício; o catálogo de exercícios (`cfg.ex`) é comum. `save()` copia o estado da tela para o treino atual. Treinos com `rot:true` entram no rodízio: ao abrir, o app seleciona o seguinte ao do último registro com `t`. Na primeira carga desta versão foram criados Treino A, B e C (`docs/treinos.md`, 6 min) e o estado anterior virou "Livre" (fora do rodízio).
+- **Configuração** (`localStorage` `emom.cfg`): duração (livre: 5, 6, 8, 10, 12, 15, 20), formato (`combo` = todos os exercícios no mesmo minuto; `single` = um por minuto em rodízio ou sorteio equilibrado), exercícios com repetições padrão e ajustes por minuto (`ov`, chave `minuto:id`).
 - **Plano**: lista de minutos; cada minuto é uma lista de `{e, reps}`. Os dois formatos viram a mesma estrutura, então a tela de treino é uma só.
 - **Treino**: 5 s de preparação; relógio por `performance.now()` descontando pausas. Toque na tela avança para o próximo exercício do minuto; depois do último entra o descanso, com −/+ para ajustar o **próximo** minuto (ou "Manter até o fim"). Repetição zerada sai do minuto. Bipes (WebAudio) nos 3 últimos segundos e na virada, vibração, Wake Lock e tela cheia quando o navegador deixa.
-- **Registro** (`localStorage` `emom.log`, espelhado no banco/CSV): `{d:'AAAA-MM-DD', h:'HH:MM', min, done, full, ex:{nome: reps}}`. Chave da sessão = `d + ' ' + h` (id no banco: `d_h`, com `'` trocado por `+`). Exclusões ficam em `emom.del` para não voltarem numa sincronização.
+- **Registro** (`localStorage` `emom.log`, espelhado no banco/CSV): `{d:'AAAA-MM-DD', h:'HH:MM', min, done, full, ex:{nome: reps}, t: nome do treino}`. Chave da sessão = `d + ' ' + h` (id no banco: `d_h`, com `'` trocado por `+`). Exclusões ficam em `emom.del` para não voltarem numa sincronização.
 - **Histórico** (`#historico`): calendário com 4 tons por repetições do dia, dias seguidos, reps por semana (12 semanas, por exercício), evolução por exercício (minigráfico, melhor sessão, média das 3 últimas × 3 anteriores), lista de sessões com apagar, CSV (baixar/copiar/importar).
-- **CSV**: `data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes`, uma linha por exercício de cada sessão.
+- **CSV**: `data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes,treino` (a coluna `treino` é opcional na importação), uma linha por exercício de cada sessão.
 - **Migração**: sessões das primeiras versões (`emom.hist`, data em texto) são convertidas uma vez (`emom.histMigrated`). Foi assim que as duas sessões de 15/12 voltaram.
 
 Regras de contagem: minutos já passados contam inteiros; o minuto em que a sessão foi encerrada conta só os exercícios marcados como feitos. `done` = minutos começados.
@@ -54,6 +55,5 @@ Playwright (Chromium já instalado) em viewport de celular 390×844, abrindo `fi
 
 ## Próximos passos candidatos (nenhum decidido)
 
-1. Treinos prontos por dia (A/B/C) para balancear empurrar, puxar, pernas e core (proposta em `docs/treinos.md`).
-2. Evolução em reps por minuto em vez de por sessão.
-3. Aviso quando o minuto não foi concluído a tempo.
+1. Evolução em reps por minuto em vez de por sessão.
+2. Aviso quando o minuto não foi concluído a tempo.

@@ -50,8 +50,8 @@ Cada treino cobre um empurrar, um puxar e um de pernas, para que nenhum grupo tr
 3. **Se um minuto passar de 40 s**, volte 1 repetição nesse exercício. O ajuste no descanso do app existe para isso.
 4. Puxar deve acompanhar empurrar: ao subir flexão ou desenvolvimento, confira se a remada também subiu.
 
-## O que o app precisaria para isso (não implementado)
+## No app
 
-- Duração livre (6, 8, 10, 12…), não só 10 ou 20.
-- Treinos salvos (A, B, C) com seus exercícios e repetições, escolhidos com um toque, e a indicação de qual é o próximo do rodízio.
+Desde 17/12 o app tem duração livre e os treinos A, B e C salvos com estes números, em rodízio: ao abrir, ele já seleciona o próximo. Falta:
+
 - Evolução por repetições por minuto, para comparar sessões de durações diferentes.

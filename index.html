@@ -34,6 +34,19 @@ h2{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px}
 .seg button small{display:block;font-weight:600;font-size:13px;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg button[aria-pressed=true] small{color:inherit;opacity:.75}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
+.tabs button{flex:none;background:var(--card);border:1px solid var(--line);min-height:56px;padding:4px 16px;line-height:1.1;font-size:18px}
+.tabs button small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button[aria-pressed=true] small{color:inherit;opacity:.75}
+.tabs .nxt{color:var(--acc)!important;opacity:1!important}
+#wman{margin-top:4px}
+#wman summary{color:var(--mut);font-size:14px}
+#wman .row{margin-top:8px}
+#wman label{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+#wman input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+#dur{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
+#dur button{min-height:60px;padding:4px}
 .seg .big{font:800 34px/1 "Barlow Condensed",sans-serif}
 #exs{display:grid;gap:8px}
 .ex{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 12px}
@@ -194,11 +207,16 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <p>Exercícios no começo de cada minuto. O que sobrar do minuto é descanso.</p>
   </div>
 
+  <h2>Treino</h2>
+  <div class="tabs" id="wtabs"></div>
+  <details id="wman"><summary>Renomear, duplicar ou apagar este treino</summary>
+    <input class="field" id="wName" maxlength="24" aria-label="Nome do treino" style="margin-top:8px">
+    <label><input type="checkbox" id="wRot"> Entra no rodízio (o app sugere o próximo treino)</label>
+    <div class="row"><button class="ghost" type="button" id="wDup">Duplicar como novo treino</button><button class="ghost" type="button" id="wDel">Apagar este treino</button></div>
+  </details>
+
   <h2>Duração</h2>
-  <div class="seg" id="dur">
-    <button data-m="10" aria-pressed="true"><span class="big">10</span><small>minutos</small></button>
-    <button data-m="20" aria-pressed="false"><span class="big">20</span><small>minutos</small></button>
-  </div>
+  <div class="seg" id="dur"></div>
 
   <h2>Formato de cada minuto</h2>
   <div class="seg" id="fmt">
@@ -360,7 +378,32 @@ try{cfg=JSON.parse(localStorage.getItem('emom.cfg'))}catch(e){}
 if(!cfg||!Array.isArray(cfg.ex))cfg=structuredClone(DEFAULT);
 cfg.fmt=cfg.fmt||'combo';cfg.ov=cfg.ov||{};
 cfg.ex.forEach((e,i)=>{if(e.color==null)e.color=i%COLORS.length});
-const save=()=>{try{localStorage.setItem('emom.cfg',JSON.stringify(cfg))}catch(e){}};
+function nextColor(){const used=new Set(cfg.ex.map(e=>e.color%COLORS.length));const c=COLORS.findIndex((_,i)=>!used.has(i));return c<0?cfg.ex.length:c}
+function exByName(n){let e=cfg.ex.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!e){e={id:'c'+Math.random().toString(36).slice(2,9),name:n,reps:10,on:false,custom:true,color:nextColor()};cfg.ex.push(e)}return e}
+const snapshot=()=>({min:cfg.min,fmt:cfg.fmt,order:cfg.order,ov:{...cfg.ov},ex:Object.fromEntries(cfg.ex.map(e=>[e.id,{on:!!e.on,reps:e.reps}]))});
+function applyW(w){cfg.min=w.min;cfg.fmt=w.fmt;cfg.order=w.order||'rot';cfg.ov={...(w.ov||{})};
+  cfg.ex.forEach(e=>{const x=w.ex[e.id];e.on=!!(x&&x.on);if(x)e.reps=x.reps})}
+const curW=()=>cfg.workouts.find(w=>w.id===cfg.cur);
+if(!Array.isArray(cfg.workouts)){
+  const livre={id:'w'+Date.now(),name:'Livre',rot:false,...snapshot()};
+  const SEED=[
+    ['Treino A',[['Flexão',4],['Barra fixa',2],['Agachamento',8]]],
+    ['Treino B',[['Pike pushup',3],['Remada com elástico',8],['RDL com elástico',8]]],
+    ['Treino C',[['Desenvolvimento com criança',5],['Remada invertida',6],['Afundo alternado',6],['Abdominal',8]]]];
+  cfg.workouts=SEED.map(([name,list],i)=>{
+    const ex={};list.forEach(([n,r])=>{const e=exByName(n);ex[e.id]={on:true,reps:r}});
+    return {id:'w'+i+Date.now(),name,rot:true,min:6,fmt:'combo',order:'rot',ov:{},ex};
+  });
+  cfg.workouts.push(livre);cfg.cur=cfg.workouts[0].id;applyW(cfg.workouts[0]);
+}
+if(!curW()){cfg.cur=cfg.workouts[0].id;applyW(cfg.workouts[0])}
+const save=()=>{const w=curW();if(w)Object.assign(w,snapshot());try{localStorage.setItem('emom.cfg',JSON.stringify(cfg))}catch(e){}};
+function nextW(){
+  const rot=cfg.workouts.filter(w=>w.rot);if(!rot.length)return null;
+  let last=null;try{const l=JSON.parse(localStorage.getItem('emom.log'))||[];for(let i=l.length-1;i>=0;i--)if(l[i].t){last=l[i].t;break}}catch(e){}
+  const i=rot.findIndex(w=>w.name===last);return i<0?rot[0]:rot[(i+1)%rot.length];
+}
+function selectW(id){const w=cfg.workouts.find(x=>x.id===id);if(!w)return;save();cfg.cur=id;applyW(w);openMin=-1;refresh()}
 // plano: lista de minutos; cada minuto é uma lista de {e,reps}
 let plan=[],openMin=-1;
 
@@ -393,7 +436,12 @@ function stepper(attr,val,label){
 }
 function renderSetup(){
   const combo=cfg.fmt==='combo';
-  document.querySelectorAll('#dur button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===cfg.min));
+  const nx=nextW(),cw=curW();
+  $('#wtabs').innerHTML=cfg.workouts.map(w=>`<button type="button" data-w="${esc(w.id)}" aria-pressed="${w.id===cfg.cur}">${esc(w.name)}<small class="${nx&&nx.id===w.id?'nxt':''}">${nx&&nx.id===w.id?'próximo · ':''}${w.min} min</small></button>`).join('')+'<button type="button" id="wNew" aria-label="Novo treino">+ Novo</button>';
+  if(document.activeElement!==$('#wName'))$('#wName').value=cw.name;
+  $('#wRot').checked=!!cw.rot;$('#wDel').hidden=cfg.workouts.length<2;
+  const DURS=[...new Set([5,6,8,10,12,15,20,cfg.min])].sort((a,b)=>a-b);
+  $('#dur').innerHTML=DURS.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===cfg.min}"><span class="big">${m}</span><small>min</small></button>`).join('');
   document.querySelectorAll('#fmt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===cfg.fmt));
   document.querySelectorAll('#ord button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===cfg.order));
   $('#ordWrap').hidden=combo;$('#singleView').hidden=combo;$('#comboView').hidden=!combo;
@@ -404,11 +452,14 @@ function renderSetup(){
     :'Durante o treino: toque na tela (ou em “Feito”) quando terminar as repetições. O app mede quanto você levou e conta o descanso até o próximo minuto. Bipes nos 3 últimos segundos.';
   const total=e=>plan.reduce((a,m)=>a+m.filter(p=>p.e===e).reduce((s,p)=>s+p.reps,0),0);
   const mins=e=>plan.filter(m=>m.some(p=>p.e===e)).length;
-  $('#exs').innerHTML=cfg.ex.map((e,i)=>`<div class="ex${e.on?'':' off'}" style="--c:${colorOf(e)}">
+  const exRow=(e,i)=>`<div class="ex${e.on?'':' off'}" style="--c:${colorOf(e)}">
       <button class="tog" type="button" data-i="${i}" aria-pressed="${e.on}" aria-label="Usar ${esc(e.name)}">${e.on?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':''}</button>
       <div class="nm">${esc(e.name)}<small>${e.on?`${mins(e)} ${mins(e)===1?'minuto':'minutos'} · ${total(e)} reps no total`:'fora desta sessão'}${e.custom?' · <a href="#" data-del="'+i+'" style="color:inherit">remover</a>':''}</small></div>
       <div data-ex="${i}">${stepper('base',e.reps,'Repetições de '+e.name)}</div>
-    </div>`).join('');
+    </div>`;
+  const wasOpen=$('#exs details')?.open;
+  const offs=cfg.ex.map((e,i)=>[e,i]).filter(([e])=>!e.on);
+  $('#exs').innerHTML=cfg.ex.map((e,i)=>e.on?exRow(e,i):'').join('')+(offs.length?`<details${wasOpen?' open':''}><summary class="hint" style="min-height:44px;display:flex;align-items:center">Mais exercícios (${offs.length})</summary><div style="display:grid;gap:8px">${offs.map(([e,i])=>exRow(e,i)).join('')}</div></details>`:'');
   if(combo)renderCombo();
   else{
     $('#plan').innerHTML=plan.map((m,i)=>`<div class="cell" style="--c:${colorOf(m[0].e)}" title="Minuto ${i+1}: ${esc(m[0].e.name)}"><i>${i+1}</i>${m[0].reps}</div>`).join('');
@@ -416,7 +467,7 @@ function renderSetup(){
   }
   const A=active();
   $('#go').disabled=!A.length;
-  $('#go').textContent=A.length?`Começar · ${cfg.min} min`:'Escolha um exercício';
+  $('#go').textContent=A.length?`Começar ${curW().name} · ${cfg.min} min`:'Escolha um exercício';
 }
 function renderCombo(){
   const anyOv=plan.some((m,i)=>m.some(p=>cfg.ov[ovKey(i,p.e)]!=null));
@@ -434,6 +485,22 @@ function renderCombo(){
 function refresh(rebuild=true){if(rebuild)buildSingle();buildPlan();save();renderSetup()}
 const clamp=v=>Math.max(0,Math.min(99,v));
 
+$('#wtabs').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='wNew'){save();const ex={};cfg.ex.forEach(e=>{ex[e.id]={on:false,reps:e.reps}});
+    const w={id:'w'+Date.now(),name:'Treino '+(cfg.workouts.length+1),rot:true,min:6,fmt:'combo',order:'rot',ov:{},ex};
+    cfg.workouts.push(w);cfg.cur=w.id;applyW(w);openMin=-1;refresh();$('#wman').open=true;$('#wName').focus();return}
+  selectW(b.dataset.w);
+});
+$('#wName').addEventListener('input',()=>{const v=$('#wName').value.trim();if(v){curW().name=v;save();renderSetup()}});
+$('#wRot').addEventListener('change',()=>{curW().rot=$('#wRot').checked;save();renderSetup()});
+$('#wDup').addEventListener('click',()=>{save();const w={...structuredClone(curW()),id:'w'+Date.now(),name:curW().name+' (cópia)'};cfg.workouts.push(w);cfg.cur=w.id;refresh();$('#wName').focus()});
+let delArmed=false;
+$('#wDel').addEventListener('click',()=>{
+  if(!delArmed){delArmed=true;$('#wDel').textContent='Confirmar: apagar '+curW().name;setTimeout(()=>{delArmed=false;$('#wDel').textContent='Apagar este treino'},4000);return}
+  delArmed=false;$('#wDel').textContent='Apagar este treino';
+  cfg.workouts=cfg.workouts.filter(w=>w.id!==cfg.cur);cfg.cur=cfg.workouts[0].id;applyW(cfg.workouts[0]);openMin=-1;refresh();
+});
 $('#dur').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;cfg.min=+b.dataset.m;openMin=-1;refresh()});
 $('#fmt').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;cfg.fmt=b.dataset.f;refresh()});
 $('#ord').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;cfg.order=b.dataset.o;refresh()});
@@ -479,9 +546,7 @@ $('#combo').addEventListener('change',ev=>{
 });
 $('#addForm').addEventListener('submit',ev=>{
   ev.preventDefault();const name=$('#addName').value.trim();if(!name)return;
-  const used=new Set(cfg.ex.map(e=>e.color%COLORS.length));
-  let color=COLORS.findIndex((_,i)=>!used.has(i));if(color<0)color=cfg.ex.length;
-  cfg.ex.push({id:'c'+Date.now(),name,reps:10,on:true,custom:true,color});
+  const e=exByName(name);e.on=true;
   $('#addName').value='';refresh();
 });
 
@@ -541,7 +606,7 @@ function renderHistory(){
       <div style="display:flex;gap:10px;align-items:center">${path?`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${path}" fill="none" stroke="${exColor(n)}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`:''}${tr}</div></div>`}).join('')
     ||'<p class="hint">Faça uma sessão para começar a ver a evolução.</p>';
   // sessões
-  $('#slist').innerHTML=log.slice().reverse().slice(0,15).map((s,i)=>`<div><div><strong>${pdate(s.d).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} ${esc(s.h)}</strong> · ${s.full?esc(s.min)+' min':esc(s.done)+'/'+esc(s.min)+' min'}<br><span>${Object.entries(s.ex).map(([n,r])=>`${esc(r)} ${esc(n)}`).join(' · ')}</span></div><button type="button" data-rm="${esc(s.d+' '+s.h)}">apagar</button></div>`).join('')
+  $('#slist').innerHTML=log.slice().reverse().slice(0,15).map((s,i)=>`<div><div><strong>${pdate(s.d).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})} ${esc(s.h)}</strong>${s.t?' · '+esc(s.t):''} · ${s.full?esc(s.min)+' min':esc(s.done)+'/'+esc(s.min)+' min'}<br><span>${Object.entries(s.ex).map(([n,r])=>`${esc(r)} ${esc(n)}`).join(' · ')}</span></div><button type="button" data-rm="${esc(s.d+' '+s.h)}">apagar</button></div>`).join('')
     ||'<p class="hint">Nenhuma sessão registrada ainda.</p>';
 }
 function showHistory(on){
@@ -565,9 +630,9 @@ $('#slist').addEventListener('click',ev=>{
 });
 
 /* CSV: uma linha por exercício de cada sessão */
-const CSVH='data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes';
+const CSVH='data,hora,minutos_sessao,minutos_feitos,completa,exercicio,repeticoes,treino';
 const q=s=>/[",\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':String(s);
-function toCSV(log=loadLog()){return [CSVH,...log.flatMap(s=>Object.entries(s.ex).map(([n,r])=>[s.d,s.h,s.min,s.done,s.full?'sim':'nao',q(n),r].join(',')))].join('\n')+'\n'}
+function toCSV(log=loadLog()){return [CSVH,...log.flatMap(s=>Object.entries(s.ex).map(([n,r])=>[s.d,s.h,s.min,s.done,s.full?'sim':'nao',q(n),r,q(s.t||'')].join(',')))].join('\n')+'\n'}
 function parseCSV(txt){
   const rows=[];let row=[],f='',inq=false;
   for(let i=0;i<txt.length;i++){const c=txt[i];
@@ -599,7 +664,7 @@ const skey=s=>s.d+' '+s.h;
 function fromCSV(txt){
   const m=new Map();
   for(const r of parseCSV(txt)){const k=r[0]+' '+r[1];
-    const s=m.get(k)||{d:r[0],h:r[1],min:+r[2]||0,done:+r[3]||0,full:r[4]==='sim',ex:{}};
+    const s=m.get(k)||{d:r[0],h:r[1],min:+r[2]||0,done:+r[3]||0,full:r[4]==='sim',ex:{},...(r[7]?{t:r[7]}:{})};
     s.ex[r[5]]=(s.ex[r[5]]||0)+(+r[6]||0);m.set(k,s)}
   return [...m.values()].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
 }
@@ -675,7 +740,7 @@ function start(){
   audio();lockScreen();
   try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
   const P=plan.map(m=>work(m).map(p=>({...p})));
-  S={plan:P,t0:performance.now(),pausedAt:0,pausedMs:0,paused:false,over:false,
+  S={t:curW().name,plan:P,t0:performance.now(),pausedAt:0,pausedMs:0,paused:false,over:false,
      marks:P.map(()=>[]),lastBeep:null,lastMin:-1,adjFor:-1};
   $('#setup').hidden=true;$('#done').hidden=true;$('#run').hidden=false;
   $('#minTot').textContent=P.length;
@@ -816,7 +881,7 @@ function finish(full){
     rows.forEach(r=>{if(r.reps)ex[r.e.name]=r.reps});
     let h=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
     while(log.some(s=>s.d===dkey(d)&&s.h===h))h+="'"; // duas sessões no mesmo minuto
-    log.push({d:dkey(d),h,min:N,done:started,full,ex});saveLog(log);
+    log.push({d:dkey(d),h,min:N,done:started,full,ex,t:S.t});saveLog(log);
     if(DB)dbPut([log[log.length-1]]);
     else if(ghCfg().token)sync();else syncMsg('Salvo só neste navegador. Configure o GitHub no histórico para gravar no CSV.');
   }
@@ -826,6 +891,7 @@ $('#go').addEventListener('click',()=>{if(plan.length)start()});
 $('#again').addEventListener('click',()=>{S=null;$('#done').hidden=true;$('#setup').hidden=false;refresh(false);window.scrollTo(0,0)});
 $('#seeHist').addEventListener('click',()=>{S=null;refresh(false);showHistory(true)});
 
+{const n=nextW();if(n&&n.id!==cfg.cur){cfg.cur=n.id;applyW(n)}}
 refresh();fillGh();
 // sessões das primeiras versões (chave emom.hist, data em texto): converte uma vez para o registro atual
 (function(){
@@ -855,14 +921,14 @@ let DB=null,DL=null;
 const docId=k=>k.replace(' ','_').replace(/'/g,'+');
 function dbErr(e){const t=e&&e.code==='quota_exceeded'?'o banco do artefato está cheio':'não consegui salvar ('+(e&&e.code||'erro')+')';syncMsg('Atenção: '+t+'. O treino ficou salvo neste aparelho.',true)}
 async function dbPut(list){
-  try{for(const s of list)await DB.collection('sessoes').doc(docId(skey(s))).set({d:s.d,h:s.h,min:s.min,done:s.done,full:!!s.full,ex:{...s.ex}});
+  try{for(const s of list)await DB.collection('sessoes').doc(docId(skey(s))).set({d:s.d,h:s.h,min:s.min,done:s.done,full:!!s.full,ex:{...s.ex},...(s.t?{t:s.t}:{})});
     syncMsg('Salvo na sua conta do Claude.')}catch(e){dbErr(e)}
 }
 function startDb(){
   $('#ghBox').hidden=true;const m=$('#dbMsg');m.hidden=false;m.textContent='Carregando histórico da sua conta…';
   let migrated=false;const tm=setTimeout(()=>{m.textContent='Não consegui alcançar o histórico salvo. Mostrando o que está neste aparelho.'},10000);
   DB.collection('sessoes').onSnapshot(snap=>{
-    const remote=snap.docs.map(d=>d.data()).filter(x=>x&&x.d&&x.h&&x.ex).map(x=>({d:x.d,h:x.h,min:x.min,done:x.done,full:x.full,ex:{...x.ex}}));
+    const remote=snap.docs.map(d=>d.data()).filter(x=>x&&x.d&&x.h&&x.ex).map(x=>({d:x.d,h:x.h,min:x.min,done:x.done,full:x.full,ex:{...x.ex},...(x.t?{t:String(x.t)}:{})}));
     if(snap.metadata.fromCache)return;
     clearTimeout(tm);
     if(!migrated){migrated=true;const have=new Set(remote.map(skey)),del=new Set(loadDel()),up=loadLog().filter(s=>!have.has(skey(s))&&!del.has(skey(s)));if(up.length){dbPut(up);remote.push(...up)}}
