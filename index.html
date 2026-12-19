@@ -406,6 +406,15 @@ if(cfg.prog!==2){
     return {id:'p'+i+Date.now(),name,rot:true,min:6,fmt:'combo',order:'rot',ov:{},ex}});
   cfg.workouts=nw.concat(cfg.workouts);cfg.prog=2;cfg.cur=nw[0].id;applyW(nw[0]);
 }
+// programa v3 (19/12): A e B passam a um exercício por minuto, perto da falha (docs/treinos.md)
+if(cfg.prog===2){
+  const R={'Treino A':{'Barra fixa':4,'Pike pushup':6,'Agachamento búlgaro (cada perna)':6},
+           'Treino B':{'Remada com elástico':12,'Flexão':8,'RDL unilateral (cada perna)':6,'Elevação de joelhos na barra':8}};
+  for(const w of cfg.workouts){const r=R[w.name];if(!r)continue;
+    w.fmt='single';w.order='rot';w.min=12;w.ov={};
+    for(const [n,v] of Object.entries(r)){const e=exByName(n);w.ex[e.id]={on:true,reps:v}}}
+  cfg.prog=3;const w=curW();if(w)applyW(w);
+}
 if(!curW()){cfg.cur=cfg.workouts[0].id;applyW(cfg.workouts[0])}
 const save=()=>{const w=curW();if(w)Object.assign(w,snapshot());try{localStorage.setItem('emom.cfg',JSON.stringify(cfg))}catch(e){}};
 function nextW(){

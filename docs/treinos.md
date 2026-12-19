@@ -30,7 +30,7 @@ Há duas vezes mais empurrar que puxar (em reps, que é uma medida grosseira: ba
 
 ## Programa A/B (17/12/2026)
 
-Substitui a proposta A/B/C do mesmo dia. Dois treinos de corpo inteiro, alternados, **3 a 4 vezes por semana** (A, B, descanso ou não, A, B…). Cada grupo muscular trabalha duas vezes por semana. Equipamento: barra fixa, elástico e o peso do corpo. Formato **combinado**.
+Substitui a proposta A/B/C do mesmo dia. Dois treinos de corpo inteiro, alternados, **3 a 4 vezes por semana** (A, B, descanso ou não, A, B…). Cada grupo muscular trabalha duas vezes por semana. Equipamento: barra fixa, elástico e o peso do corpo. Formato **um exercício por minuto, em rodízio**, desde 19/12 (ver "Formato" abaixo); as repetições da tabela eram do formato combinado de 17/12.
 
 | | Treino A (vertical + joelho) | Treino B (horizontal + quadril + core) |
 |---|---|---|
@@ -39,15 +39,36 @@ Substitui a proposta A/B/C do mesmo dia. Dois treinos de corpo inteiro, alternad
 | Pernas | **Agachamento búlgaro** · 4 cada perna (pé de trás no sofá ou numa cadeira) | **RDL unilateral** · 4 cada perna (sem carga; mão na parede se precisar) |
 | Core | — (búlgaro e pike já exigem estabilidade) | **Elevação de joelhos na barra** · 5 |
 
-- **Duração:** começa em 6 minutos. Um minuto do A leva cerca de 35 s; o do B, cerca de 45 s. Se passar de 45 s, tire 1 repetição do exercício de pernas.
+- **Repetições e duração desde 19/12:** ver a seção "Formato".
 - **Aquecimento sugerido, fora do app:** 2 séries de 15 *band pull-aparts* (abrir o elástico na altura do peito). Trabalham deltoide posterior e escápulas, o que falta num programa com tanta flexão.
 - **Saíram:** agachamento livre, afundo alternado, desenvolvimento com criança, RDL com elástico e remada invertida (sem barra baixa). O motivo de cada um está na seção "Por que estes exercícios".
 
+## Formato: um exercício por minuto (19/12/2026)
+
+**Decisão:** cada minuto tem um exercício só, em rodízio (A: barra → pike → búlgaro; B: remada → flexão → RDL → elevação de joelhos), com séries que param **cerca de 2 repetições antes da falha**. Sessão de 12 minutos: 4 séries de cada exercício no A e 3 no B.
+
+| Treino A | reps | Treino B | reps |
+|---|---|---|---|
+| Barra fixa | 4 | Remada com elástico | 12 |
+| Pike push-up | 6 | Flexão | 8 |
+| Agachamento búlgaro | 6 cada perna | RDL unilateral | 6 cada perna |
+| | | Elevação de joelhos na barra | 8 |
+
+São pontos de partida. Na primeira sessão, calibre no descanso: se terminou a série com folga de mais de 3 repetições, suba o próximo minuto daquele exercício e toque em "Manter até o fim"; se falhou, desça.
+
+### Por que, e o que a pesquisa não resolve
+
+- **O que pesa é o esforço de cada série, não o formato.** Séries que param mais perto da falha dão mais hipertrofia; para força, a distância da falha quase não importa ([Robinson et al., 2024](https://link.springer.com/article/10.1007/s40279-024-02069-2)). No formato combinado, a barra ficava em 3 por minuto para caber no minuto: no começo da sessão, isso fica longe do limite.
+- **Juntar exercícios de músculos diferentes não é o problema em si.** Supersets e séries tradicionais dão ganhos parecidos de força e músculo, com treino um terço mais curto ([Zhang et al., 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)). Dividir a série em pedaços com pausas (*cluster sets*) também rende o mesmo **quando volume e esforço são iguais** ([Vargas-Molina et al., 2025](https://pubmed.ncbi.nlm.nih.gov/39932536/)). O formato combinado só perde porque o limite de 60 s derruba o esforço por série.
+- **Descanso por músculo:** no combinado, a barra volta a cada 60 s (uns 50 s de descanso real); no rodízio de 3, volta a cada 3 minutos. Descansar mais de 60 s tem uma vantagem pequena para hipertrofia, e acima de 90 s não aparece diferença ([Singer et al., 2024](https://www.researchgate.net/publication/379791270_Give_it_a_Rest_A_systematic_review_with_Bayesian_meta-analysis_on_the_effect_of_inter-set_rest_interval_duration_on_muscle_hypertrophy)). A vantagem é pequena e um preprint de 2025 aponta o contrário, então isso é desempate, não argumento principal.
+- **O custo:** o mesmo número de séries leva mais tempo. 6 minutos combinados davam 6 séries de cada exercício; 12 minutos em rodízio dão 3 ou 4, só que mais duras. Se o tempo for o limite, a alternativa é o combinado com **2 exercícios por minuto** (um de cima, um de pernas), o que abre espaço para mais repetições.
+- **Não existe estudo de EMOM** comparando os dois formatos. A decisão aplica princípios gerais de treino de força a este caso.
+
 ### Como progredir
 
-1. **Duração primeiro:** completou o treino duas vezes seguidas com 15 s ou mais de descanso no último minuto? Some 2 minutos, até 12.
-2. **Depois as repetições:** com 12 minutos completos, suba 1 repetição por vez no exercício mais folgado.
-3. **Depois a variação**, quando um exercício passar de ~8 repetições por minuto (barra: 5):
+1. **Repetições:** quando um exercício fechar todas as séries com 3 ou mais de folga, suba 1 repetição nele.
+2. **Duração:** para mais volume, 15 minutos (5 séries no A).
+3. **Variação**, quando um exercício passar de ~12 repetições (barra: 8):
 
 | Exercício | Próximos passos |
 |---|---|
@@ -78,6 +99,6 @@ O que a pesquisa diz, e quanto ela vale:
 
 ## No app
 
-Desde 17/12 os treinos A e B acima estão salvos no app e em rodízio, e substituíram os A, B e C anteriores ("Livre" continua). Falta:
+Os treinos A e B estão salvos no app e em rodízio (substituíram os A, B e C de 17/12; "Livre" continua). Em 19/12 a migração `cfg.prog=3` os passou para um exercício por minuto, 12 minutos, com as repetições da seção "Formato". Falta:
 
 - Evolução por repetições por minuto, para comparar sessões de durações diferentes.
